@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>edu comparison test</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+
+<div id="crime-time-series-container"></div>
+
+<script>
+
+    let dataCsv;
+    let data
+
+    const margin = {
+        top: 50,
+        bottom: 50,
+        left: 50,
+        right: 50,
+    };
+
+    const svgWidth = 1000;
+    const svgHeight = 500;
+
+    const width = svgWidth - margin.left - margin.right;
+    const height = svgHeight - margin.top - margin.bottom;
+
+    const svg = d3
+        .select('#crime-time-series-container')
+        .append('svg')
+        .attr('width', svgWidth)
+        .attr('height', svgHeight)
+        .attr("transform", `translate(${margin.left}, ${margin.top})`)
+        .attr("display", "block")
+        .attr("margin", "auto");
+
+    const chart = svg
+        .append('g')
+        .attr('width', width)
+        .attr('height', height)
+        .attr(
+            'transform',
+            `translate(${margin.left}, ${margin.top})`,
+        );
+
+
+    function drawChart() {
+        // Parse the date values
+        const parseDate = d3.timeParse("%Y-%m-%d");
+
+        data = dataCsv.map(d => ({
+            date: parseDate(d["Date"]),
+            sum: +d["Sum"]
+        }));
+
+
+
+        // Set up the scales
+        const xScale = d3.scaleTime()
+            .domain(d3.extent(data, d => d.date))
+            .range([5, width]);
+
+        const yScale = d3.scaleLinear()
+            .domain([
+                (d3.min(data, d => d.sum) - d3.min(data, d => d.sum) / 2),
+                (d3.max(data, d => d.sum) + d3.max(data, d => d.sum) / 4)
+            ])
+            .range([height - 5, 0]);
+
+
+        // Create the line generator
+        const line = d3.line()
+            .x(d => xScale(d.date))
+            .y(d => yScale(d.sum))
+            .curve(d3.curveMonotoneX)
+
+        // Add the line path
+        const path = chart.append("path")
+            .datum(data)
+            .attr("fill", "none")
+            .attr("stroke", "steelblue")
+            .attr("stroke-width", 2)
+            .attr("stroke-linecap", "round")
+            .attr("d", line);
+
+        const totalLength = path.node().getTotalLength();
+        path.attr("stroke-dasharray", totalLength + " " + totalLength)
+            .attr("stroke-dashoffset", totalLength)
+            .transition()
+            .duration(1000)
+            .ease(d3.easeCubicInOut)
+            .attr("stroke-dashoffset", 0);
+
+
+        // Add dots at each data point
+        chart.selectAll(".dot")
+            .data(data)
+            .enter()
+            .append("circle")
+            .attr("class", "dot")
+            .attr("cx", d => xScale(d.date))
+            .attr("cy", d => yScale(d.sum))
+            .attr("r", 3)
+            .attr("fill", "steelblue")
+            .attr("stroke", "white")
+            .attr("stroke-width", 1)
+
+
+
+        // Add the x-axis
+        chart.append("g")
+            .attr("transform", `translate(0, ${height})`)
+            .call(d3.axisBottom(xScale));
+
+        // Add the y-axis
+        chart.append("g")
+            .call(d3.axisLeft(yScale));
+
+        // // Add the line path
+        // chart.append("path")
+        //     .datum(data)
+        //     .attr("fill", "none")
+        //     .attr("stroke", "steelblue")
+        //     .attr("stroke-width", 2)
+        //     .attr("d", line);
+
+    }
+
+
+    function crime_time_series(dataRootURL) {
+
+        const dataRoot = dataRootURL
+        // const dataRoot = "https://portfolio.abkslm.com/viz/chicago-crime-socioeconomic/data/"
+
+        d3.csv(String.prototype.concat(dataRoot, "crime/crime-matrix-month-sum.csv"))
+            .then(d => {
+                // data = {}
+                data = {}
+                dataCsv = d
+                dataCsv["Date"] = d["Date"]
+                dataCsv["Sum"] = +d["Sum"]
+                drawChart()
+            });
+
+    }
+
+
+    crime_time_series("https://portfolio.abkslm.com/viz/chicago-crime-socioeconomic/data/");
+
+</script>
+
+
+</body>
+</html>

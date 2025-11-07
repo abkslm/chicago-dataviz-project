@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+<div id="crime-map-container"></div>
+<script>
+
+    function getCrimeCount(date, area, crimeData) {
+        return crimeData[date][area]
+    }
+
+    const margin = {
+        top: 200,
+        bottom: 300,
+        left: 300,
+        right: 300,
+    };
+
+    const svgWidth = 2560;
+    const svgHeight = 1920;
+
+    const width = svgWidth - margin.left - margin.right;
+    const height = svgHeight - margin.top - margin.bottom;
+
+    const svg = d3
+        .select('#crime-map-container')
+        .append('svg')
+        .attr('width', svgWidth)
+        .attr('height', svgHeight)
+        .attr("transform", `translate(${margin.left}, ${margin.top}`)
+        .attr("display", "block")
+        .attr("margin", "auto");
+
+    const chart = svg
+        .append('g')
+        .attr('width', width)
+        .attr('height', height)
+        .attr(
+            'transform',
+            `translate(${margin.left}, ${margin.top})`,
+        );
+
+    let date = "";
+    let dates = [];
+    let dateCount = 0;
+    let crimeData;
+    let commAreas;
+
+    function updateDate() {
+        date = dates[dateCount]
+        dateCount++
+        console.log(`Updated date ${date}`)
+    }
+
+function drawChart() {
+
+}
+
+    function start() {
+
+        const dataRoot = "https://portfolio.abkslm.com/viz/chicago-crime-social-services/data/"
+
+        d3.json(String.prototype.concat(dataRoot, "chicago_community_areas.geojson"))
+            .then(loadedCommAreas => {
+                commAreas = loadedCommAreas
+
+                d3.json(String.prototype.concat(dataRoot, "crime/crime-data-monthly.json"))
+                    .then(loadedCrimeData => {
+                        crimeData = loadedCrimeData
+
+                        dateCount = 0
+                        dates = Object.keys(crimeData)
+                        date = dates[dateCount] //todo this will change
+
+                        map(crimeData, commAreas)
+
+                    })
+
+            });
+
+    }
+
+    start();
+
+</script>
+
+</body>
+</html>
